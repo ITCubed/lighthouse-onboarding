@@ -1,0 +1,146 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "description": "ITCubed Discovery delegation (Azure Lighthouse). Grants STANDING READ-ONLY access to the ITCubed discovery group and the Azure MCP service principal. The Azure analog of the ITCubed GDAP Discovery template. Deploy at SUBSCRIPTION scope, once per subscription, by a user holding Owner."
+  },
+  "parameters": {
+    "mspOfferName": {
+      "type": "string",
+      "defaultValue": "ITCubed - Discovery (Read-Only Managed Services)",
+      "metadata": {
+        "description": "Display name of the delegation as the client sees it under Service providers in the Azure portal. Changing this changes the registration GUID, which effectively creates a new delegation."
+      }
+    },
+    "mspOfferDescription": {
+      "type": "string",
+      "defaultValue": "ITCubed read-only access for discovery, assessment, security monitoring, and cost review. No write access. Remove anytime under Service providers in the Azure portal.",
+      "metadata": {
+        "description": "Description shown to the client."
+      }
+    },
+    "managedByTenantId": {
+      "type": "string",
+      "metadata": {
+        "description": "ITCubed Entra tenant ID (the managing tenant). REPLACE-ME before sending to a client."
+      },
+      "defaultValue": "431fb4f4-37d4-4ca2-874e-b429ec914971"
+    },
+    "discoveryGroupPrincipalId": {
+      "type": "string",
+      "metadata": {
+        "description": "Object ID of the sg-azuremcp-discovery security group in the ITCubed tenant. REPLACE-ME."
+      },
+      "defaultValue": "05433819-2310-4035-a66d-60d743542779"
+    },
+    "mcpServicePrincipalId": {
+      "type": "string",
+      "metadata": {
+        "description": "Object ID of the ITCubed-AgentOS-Azure-MCP service principal (enterprise app) in the ITCubed tenant. REPLACE-ME."
+      },
+      "defaultValue": "1c98e61f-ecb6-4a16-bb28-c08944753993"
+    }
+  },
+  "variables": {
+    "mspRegistrationName": "[guid(parameters('mspOfferName'))]",
+    "mspAssignmentName": "[guid(parameters('mspOfferName'))]",
+    "roles": {
+      "reader": "acdd72a7-3385-48ef-bd42-f606fba81ae7",
+      "costManagementReader": "72fafb9e-0641-4937-9268-a91bfd8191a3",
+      "securityReader": "39bc4728-0917-49c7-9d2c-d95423bc2eb4",
+      "logAnalyticsReader": "73c42c96-874c-492b-b04d-ab87d138a893",
+      "sentinelReader": "8d289c81-5878-46d4-8554-54e1e3d8b5cb",
+      "managedServicesRegistrationDelete": "91c1777a-f3dc-4fae-b103-61d183457e46"
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.ManagedServices/registrationDefinitions",
+      "apiVersion": "2022-10-01",
+      "name": "[variables('mspRegistrationName')]",
+      "properties": {
+        "registrationDefinitionName": "[parameters('mspOfferName')]",
+        "description": "[parameters('mspOfferDescription')]",
+        "managedByTenantId": "[parameters('managedByTenantId')]",
+        "authorizations": [
+          {
+            "principalId": "[parameters('discoveryGroupPrincipalId')]",
+            "principalIdDisplayName": "ITCubed Discovery Engineers (sg-azuremcp-discovery)",
+            "roleDefinitionId": "[variables('roles').reader]"
+          },
+          {
+            "principalId": "[parameters('discoveryGroupPrincipalId')]",
+            "principalIdDisplayName": "ITCubed Discovery Engineers (sg-azuremcp-discovery)",
+            "roleDefinitionId": "[variables('roles').costManagementReader]"
+          },
+          {
+            "principalId": "[parameters('discoveryGroupPrincipalId')]",
+            "principalIdDisplayName": "ITCubed Discovery Engineers (sg-azuremcp-discovery)",
+            "roleDefinitionId": "[variables('roles').securityReader]"
+          },
+          {
+            "principalId": "[parameters('discoveryGroupPrincipalId')]",
+            "principalIdDisplayName": "ITCubed Discovery Engineers (sg-azuremcp-discovery)",
+            "roleDefinitionId": "[variables('roles').logAnalyticsReader]"
+          },
+          {
+            "principalId": "[parameters('discoveryGroupPrincipalId')]",
+            "principalIdDisplayName": "ITCubed Discovery Engineers (sg-azuremcp-discovery)",
+            "roleDefinitionId": "[variables('roles').sentinelReader]"
+          },
+          {
+            "principalId": "[parameters('discoveryGroupPrincipalId')]",
+            "principalIdDisplayName": "ITCubed Discovery Engineers (sg-azuremcp-discovery)",
+            "roleDefinitionId": "[variables('roles').managedServicesRegistrationDelete]"
+          },
+          {
+            "principalId": "[parameters('mcpServicePrincipalId')]",
+            "principalIdDisplayName": "ITCubed Azure MCP Server (ITCubed-AgentOS-Azure-MCP)",
+            "roleDefinitionId": "[variables('roles').reader]"
+          },
+          {
+            "principalId": "[parameters('mcpServicePrincipalId')]",
+            "principalIdDisplayName": "ITCubed Azure MCP Server (ITCubed-AgentOS-Azure-MCP)",
+            "roleDefinitionId": "[variables('roles').costManagementReader]"
+          },
+          {
+            "principalId": "[parameters('mcpServicePrincipalId')]",
+            "principalIdDisplayName": "ITCubed Azure MCP Server (ITCubed-AgentOS-Azure-MCP)",
+            "roleDefinitionId": "[variables('roles').securityReader]"
+          },
+          {
+            "principalId": "[parameters('mcpServicePrincipalId')]",
+            "principalIdDisplayName": "ITCubed Azure MCP Server (ITCubed-AgentOS-Azure-MCP)",
+            "roleDefinitionId": "[variables('roles').logAnalyticsReader]"
+          },
+          {
+            "principalId": "[parameters('mcpServicePrincipalId')]",
+            "principalIdDisplayName": "ITCubed Azure MCP Server (ITCubed-AgentOS-Azure-MCP)",
+            "roleDefinitionId": "[variables('roles').sentinelReader]"
+          }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.ManagedServices/registrationAssignments",
+      "apiVersion": "2022-10-01",
+      "name": "[variables('mspAssignmentName')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.ManagedServices/registrationDefinitions/', variables('mspRegistrationName'))]"
+      ],
+      "properties": {
+        "registrationDefinitionId": "[resourceId('Microsoft.ManagedServices/registrationDefinitions/', variables('mspRegistrationName'))]"
+      }
+    }
+  ],
+  "outputs": {
+    "mspOfferName": {
+      "type": "string",
+      "value": "[parameters('mspOfferName')]"
+    },
+    "registrationDefinitionId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.ManagedServices/registrationDefinitions/', variables('mspRegistrationName'))]"
+    }
+  }
+}
