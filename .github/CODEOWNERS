@@ -1,0 +1,6 @@
+# ITCubed code owners.
+# Pull requests into the default branch require review from an owner listed here.
+# Organization owners can merge without waiting for that approval; everyone else cannot.
+# Keep this file short. One owner per area is enough until a repo has real sub-domains.
+
+*       @Cab-ITC
